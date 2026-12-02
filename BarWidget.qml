@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "lang/index.js" as I18n
 import "components"
@@ -37,7 +38,9 @@ BarWidget {
   function t(key, args) { return I18n.tr(lang, key, args) }
   function tn(key, n, args) { return I18n.trn(lang, key, n, args) }
 
-  readonly property real markSize: 16
+  // On a vertical bar the mark shrinks to fit the bar's thickness (barSize); fixedEdge stays at
+  // the base's "center", so the widget is centred on either orientation.
+  readonly property real markSize: root.vertical ? Math.min(16, Math.max(8, root.barSize - 8)) : 16
 
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
@@ -138,8 +141,8 @@ BarWidget {
       fontSize: Style.bar.iconFont
       active: root.windowVisible
       useActiveColor: true
-      activeColor: Color.accent
-      foreground: root.windowVisible ? Color.foreground : Qt.alpha(Color.foreground, 0.45)
+      activeColor: Commons.Color.accent
+      foreground: root.windowVisible ? Commons.Color.foreground : Qt.alpha(Commons.Color.foreground, 0.45)
       tooltipText: root.tooltipText()
       onPressed: function(code) {
         if (code === Qt.RightButton) {
@@ -162,8 +165,8 @@ BarWidget {
       x: Math.round((button.width - width) / 2 * ratio) / ratio
       y: Math.round((button.height - height) / 2 * ratio) / ratio
       scale: button.pressScale
-      tint: root.windowVisible ? Color.foreground : Qt.alpha(Color.foreground, 0.45)
-      accent: root.windowVisible ? Color.accent : Qt.alpha(Color.accent, 0.45)
+      tint: root.windowVisible ? Commons.Color.foreground : Qt.alpha(Commons.Color.foreground, 0.45)
+      accent: root.windowVisible ? Commons.Color.accent : Qt.alpha(Commons.Color.accent, 0.45)
       angle: root.motionOn ? root.spin : 0
       starA: Qt.point(-3.534, -4.712)
       starB: Qt.point(3.643, 4.712)

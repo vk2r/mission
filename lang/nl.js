@@ -19,6 +19,7 @@ var STRINGS = {
     "awaitingVehicle": "WACHT OP VOERTUIG",
     "notInstalled": "MausBot is niet geïnstalleerd",
     "goToInstall": "NAAR INSTALLATIE",
+    "pickBrowser": "KIES EEN BROWSER",
     "launch": "LANCEREN",
     "launching": "LANCEREN…",
     "costDay": "Dag",

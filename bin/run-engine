@@ -3,8 +3,10 @@
 # Run by EngineHub.qml as `sh bin/run-engine [engine args]`.
 #   1. bin/engine.local, a build made here by `mise run build`, only if it was built for the
 #      same manifest version (bin/engine.local.version);
-#   2. bin/engine-<version>, the engine of the GitHub Release v<version>, downloaded once;
-#   3. otherwise it downloads it: engine, SHA256SUMS and provenance.sigstore.json from
+#   2. bin/engine-<version>, the engine of the GitHub Release v<version>. It comes with the plugin:
+#      scripts/publish.sh commits it to main from the verified Release. This is the normal path and
+#      it downloads nothing;
+#   3. otherwise (a checkout without its engine) it downloads it: engine, SHA256SUMS and provenance.sigstore.json from
 #      https://github.com/vk2r/mission/releases/download/v<version>/, checks the checksum AND the
 #      build attestation (made by release.yml for that tag, checked with cosign), and only then
 #      installs and runs it.
@@ -85,10 +87,19 @@ fi
 
 installed=$dir/engine-$version
 if [ -x "$installed" ]; then
+  # An engine downloaded by an older version of the plugin is not in git, so an update leaves it here.
+  for old in "$dir"/engine-*; do
+    [ "$old" = "$installed" ] || [ ! -e "$old" ] || rm -f "$old"
+  done
   exec "$installed" "$@"
 fi
 
-tmp=$(mktemp -d "$dir/.fetch.XXXXXX" 2>/dev/null) || unavailable "cannot write to $dir"
+# The download is staged outside the plugin folder: Omarchy reloads a plugin on every file written
+# inside it, and a reload stops this script, so a download in bin/ would start over again and again.
+# Only the final move lands in bin/; the reload it causes finds bin/engine-<version> and runs it.
+cache=${XDG_CACHE_HOME:-$HOME/.cache}/mission
+mkdir -p "$cache" 2>/dev/null || unavailable "cannot write to $cache"
+tmp=$(mktemp -d "$cache/fetch.XXXXXX" 2>/dev/null) || unavailable "cannot write to $cache"
 trap 'rm -rf "$tmp"' EXIT INT TERM
 fetch_verified "$tmp"
 

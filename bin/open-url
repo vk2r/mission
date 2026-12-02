@@ -1,0 +1,51 @@
+#!/bin/sh
+# Opens a link in the default browser and brings its window to the front.
+# With no default browser installed it opens Omarchy's default browser picker instead.
+# Run by panel/Home.qml as `sh bin/open-url URL`.
+# xdg-open alone hands the link to the running browser, which opens the tab on its own workspace
+# without focusing it, so the click looks like it did nothing. omarchy-launch-browser tries to focus
+# it, but by the name of the program it runs (zen-bin), not by the window class (zen).
+# The class comes from the browser's desktop entry: StartupWMClass, or else the name of its program.
+set -u
+
+url=${1:-}
+[ -n "$url" ] || exit 2
+
+entry=""
+command -v omarchy-cmd-default-browser >/dev/null 2>&1 && entry=$(omarchy-cmd-default-browser 2>/dev/null)
+# No default browser: open Omarchy's own picker (Setup > Default > Browser) instead of a link that goes nowhere
+if [ -z "$entry" ] && command -v omarchy-menu >/dev/null 2>&1; then
+  omarchy-menu summon setup.default.browser >/dev/null 2>&1 && exit 0
+fi
+xdg-open "$url" >/dev/null 2>&1 &
+[ -n "$entry" ] || entry=$(xdg-mime query default x-scheme-handler/https 2>/dev/null)
+[ -n "$entry" ] && [ "$entry" != omarchy-browser.desktop ] || exit 0
+
+file=""
+IFS=:
+for dir in ${XDG_DATA_HOME:-$HOME/.local/share}:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}; do
+  [ -f "$dir/applications/$entry" ] && { file=$dir/applications/$entry; break; }
+done
+unset IFS
+[ -n "$file" ] || exit 0
+
+class=$(sed -n '/^\[Desktop Entry\]/,/^\[/s/^StartupWMClass=//p' "$file" | head -n 1)
+if [ -z "$class" ]; then
+  program=$(sed -n '/^\[Desktop Entry\]/,/^\[/s/^Exec=\([^ ]*\).*/\1/p' "$file" | head -n 1)
+  class=$(basename "${program:-x}")
+fi
+command -v hyprctl >/dev/null 2>&1 && command -v jq >/dev/null 2>&1 || exit 0
+
+# a browser that was not running needs a moment to map its window
+tries=0
+while [ $tries -lt 20 ]; do
+  address=$(hyprctl clients -j 2>/dev/null | jq -r --arg class "$class" \
+    'map(select((.class // "") | ascii_downcase == ($class | ascii_downcase))) | sort_by(.focusHistoryID) | first.address // empty')
+  if [ -n "$address" ]; then
+    hyprctl dispatch "hl.dsp.focus({ window = \"address:$address\" })" >/dev/null 2>&1 ||
+      hyprctl dispatch focuswindow "address:$address" >/dev/null 2>&1
+    exit 0
+  fi
+  tries=$((tries + 1))
+  sleep 0.25
+done

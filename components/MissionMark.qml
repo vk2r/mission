@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 
 // The mark in layers: the far half of the orbit, the central star, the two
 // satellites and the near half. The satellites travel round the still central
@@ -18,8 +19,8 @@ Item {
 
   property string artwork: "mission-mark"
   property real angle: 0
-  property color tint: Color.foreground
-  property color accent: Color.accent
+  property color tint: Commons.Color.foreground
+  property color accent: Commons.Color.accent
   property real viewSize: 16
   property point starA: Qt.point(0, 0)
   property point starB: Qt.point(0, 0)

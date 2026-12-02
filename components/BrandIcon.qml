@@ -2,12 +2,13 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 
 Image {
   id: root
 
-  property color tint: Color.foreground
-  property color accent: Color.accent
+  property color tint: Commons.Color.foreground
+  property color accent: Commons.Color.accent
   property string artworkFile: ""
 
   property string artwork: ""

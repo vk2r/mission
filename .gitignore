@@ -4,6 +4,8 @@ development/
 /shell.json
 .env
 
-# bin/ only keeps run-engine: the engine itself is built by release.yml or locally and never committed
+# On dev, bin/ only keeps run-engine and open-url. scripts/publish.sh adds the engine of the verified
+# GitHub Release to bin/ in the commit that main receives.
 /bin/*
 !/bin/run-engine
+!/bin/open-url

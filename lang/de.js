@@ -19,6 +19,7 @@ var STRINGS = {
     "awaitingVehicle": "WARTE AUF FAHRZEUG",
     "notInstalled": "MausBot ist nicht installiert",
     "goToInstall": "ZUR INSTALLATION",
+    "pickBrowser": "BROWSER WÄHLEN",
     "launch": "STARTEN",
     "launching": "STARTET…",
     "costDay": "Tag",

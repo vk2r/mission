@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import qs.Commons
 import qs.Ui
 import "../components"
@@ -15,7 +16,10 @@ Item {
   readonly property string crewState: page.host.crewState()
   readonly property bool offline: page.host.hasData && !page.host.appRunning
   readonly property bool missing: page.offline && !page.host.installed
+  // false once omarchy-cmd-default-browser finds nothing: the button then opens Omarchy's browser picker
+  property bool hasBrowser: true
   readonly property string installUrl: "https://mausbot.com/"
+  readonly property string opener: Qt.resolvedUrl("../bin/open-url").toString().replace(/^file:\/\//, "")
   readonly property string crewWord: page.offline ? page.host.t("crewOffline")
     : page.crewState === "working" ? page.host.t("crewWorking")
     : page.crewState === "waiting" ? page.host.t("crewWaiting")
@@ -366,16 +370,30 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         enabled: page.missing || !page.host.launching
         iconText: page.missing ? String.fromCodePoint(0xF01DA) : page.host.launchGlyph
-        text: page.missing ? page.host.t("goToInstall")
+        text: page.missing ? (page.hasBrowser ? page.host.t("goToInstall") : page.host.t("pickBrowser"))
           : page.host.launching ? page.host.t("launching") : page.host.t("launch")
         bordered: true
         foreground: page.host.accent
         fontFamily: page.host.fontFamily
         horizontalPadding: Style.space(26)
-        onClicked: page.missing ? Quickshell.execDetached(["xdg-open", page.installUrl]) : page.host.launchApp()
+        onClicked: {
+          if (!page.missing) return page.host.launchApp()
+          Quickshell.execDetached(["sh", page.opener, page.installUrl])
+          browserCheck.running = true
+        }
       }
     }
   }
+
+  Process {
+    id: browserCheck
+    command: ["omarchy-cmd-default-browser"]
+    onExited: code => page.hasBrowser = code === 0
+  }
+
+  // checked when the install button shows up and after each click on it
+  onMissingChanged: if (page.missing) browserCheck.running = true
+  Component.onCompleted: if (page.missing) browserCheck.running = true
 
   Column {
     id: footer
